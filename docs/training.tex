@@ -1,0 +1,7 @@
+Pelatihan gestur berlanjut dari checkpoint epoch ke-32 setelah proses terhenti. Kedua pelatihan memakai NVIDIA GeForce RTX 3050 Laptop, presisi campuran, benih 4073, AdamW, laju belajar awal 0,002, momentum 0,937, dan peluruhan bobot 0,0005. Laju belajar mengalami pemanasan tiga epoch lalu turun secara linear. Pelatihan dapat berhenti setelah 12 epoch tanpa perbaikan. Augmentasi mencakup rotasi hingga $8^\circ$, translasi 6\%, variasi skala 20\%, perubahan HSV dengan parameter 0,015, 0,7, dan 0,4, serta mosaik dengan peluang 0,2 yang dimatikan pada lima epoch terakhir. Pencerminan horizontal dengan peluang 0,5 hanya diterapkan pada gestur untuk mempertahankan bentuk cetak indeks kartu.
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrr}\toprule
+Masalah & Epoch & Batch & Epoch terpilih & mAP50 & mAP50--95\\\midrule
+Gestur & 35 & 16 & 35 & 0,9630 & 0,6350\\
+Kartu & 40 & 32 & 40 & 0,9946 & 0,9939\\
+\bottomrule\end{tabular}\caption{Pelatihan dan metrik validasi pada epoch terpilih.}\end{table}

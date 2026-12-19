@@ -1,0 +1,33 @@
+{
+  "selected": {
+    "strategy": "joint",
+    "C": 1
+  },
+  "macro_f1": 0.9844784424620505,
+  "trials": [
+    {
+      "strategy": "joint",
+      "C": 0.25,
+      "macro_f1": 0.9833130270487597
+    },
+    {
+      "strategy": "factorized",
+      "C": 0.25,
+      "macro_f1": 0.9832597200894821
+    },
+    {
+      "strategy": "joint",
+      "C": 1,
+      "macro_f1": 0.9844784424620505
+    },
+    {
+      "strategy": "factorized",
+      "C": 1,
+      "macro_f1": 0.9823173735770521
+    }
+  ],
+  "localized": {
+    "train": 3597,
+    "valid": 1020
+  }
+}

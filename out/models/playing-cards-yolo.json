@@ -1,0 +1,53 @@
+{
+  "imgsz": 320,
+  "confidence": 0.75,
+  "iou": 0.7,
+  "validation_macro_f1": 0.9965645758328686,
+  "validation_size": 1040,
+  "trials": [
+    {
+      "confidence": 0.01,
+      "macro_f1": 0.9961402034572766
+    },
+    {
+      "confidence": 0.05,
+      "macro_f1": 0.9961402034572766
+    },
+    {
+      "confidence": 0.1,
+      "macro_f1": 0.9961402034572766
+    },
+    {
+      "confidence": 0.15,
+      "macro_f1": 0.9961402034572766
+    },
+    {
+      "confidence": 0.2,
+      "macro_f1": 0.9961402034572766
+    },
+    {
+      "confidence": 0.25,
+      "macro_f1": 0.9961402034572766
+    },
+    {
+      "confidence": 0.35,
+      "macro_f1": 0.9961402034572766
+    },
+    {
+      "confidence": 0.45,
+      "macro_f1": 0.9961402034572766
+    },
+    {
+      "confidence": 0.55,
+      "macro_f1": 0.9961402034572766
+    },
+    {
+      "confidence": 0.65,
+      "macro_f1": 0.9961402034572766
+    },
+    {
+      "confidence": 0.75,
+      "macro_f1": 0.9965645758328686
+    }
+  ]
+}

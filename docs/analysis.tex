@@ -1,0 +1,67 @@
+\clearpage
+\section{Gestur batu, gunting, dan kertas}
+YOLO mengenali 63 dari 69 gestur, sedangkan metode klasik mengenali 41. Selisihnya 22 citra atau 31,88 poin persentase. Durasi rata-rata kedua metode hanya berselisih 0,24 ms dalam pengukuran ini. Pada CPU yang digunakan, peningkatan akurasi YOLO disertai waktu per citra yang hampir sama.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.49\linewidth]{../out/results/rock-paper-scissors/classical-confusion.png}\hfill
+\includegraphics[width=0.49\linewidth]{../out/results/rock-paper-scissors/yolo-confusion.png}
+\caption{Matriks kebingungan gestur. Setiap baris memuat 23 citra.}\end{figure}
+Kesalahan klasik paling sering terjadi pada gunting. Dari 23 citra, enam diprediksi sebagai batu dan lima sebagai kertas. Kelas batu memiliki jumlah benar terbanyak, yaitu 16. YOLO mengenali 22 batu, 21 kertas, dan 20 gunting. Lima salah kelas serta satu kegagalan deteksi menjelaskan enam kesalahan YOLO.
+\begin{figure}[H]\centering
+\gesturepair{correct-1}{00048 · gunting}{gunting}\hfill
+\gesturepair{correct-2}{00037 · batu}{batu}\hfill
+\gesturepair{wrong-2}{00068 · gunting}{kertas}\hfill
+\gesturepair{wrong-4}{00013 · kertas}{batu}
+\caption{Masukan, citra hasil CLAHE, dan masker warna untuk empat contoh klasik. Nomor mengacu pada nama berkas uji. Baris pertama memuat label acuan.}
+\end{figure}
+Pada 00048, kedua jari terpisah jelas di depan latar gelap. Pada 00068, tangan berada di tepi kanan dan bagian besar dinding juga masuk masker. Celah jari sulit dibedakan pada masker meskipun masih tampak pada citra abu-abu. Pada 00037 dan 00013, susunan kursi dan wajah serupa. Tangan membentuk sebagian kecil dari ciri global. Prediksi batu pada keduanya menunjukkan keterbatasan cara merangkum seluruh bidang ketika perubahan yang menentukan kelas bersifat lokal.
+
+\clearpage
+\section{Kesesuaian kotak dan label gestur}
+\begin{figure}[H]\centering
+\sample{rock-paper-scissors}{yolo-correct-1}{00048 · gunting $\rightarrow$ gunting (89,5\%)}\hfill
+\sample{rock-paper-scissors}{yolo-correct-3}{00004 · kertas $\rightarrow$ kertas (75,4\%)}\par\medskip
+\sample{rock-paper-scissors}{yolo-wrong-1}{00012 · kertas $\rightarrow$ batu (89,8\%)}\hfill
+\sample{rock-paper-scissors}{yolo-wrong-4}{00041 · batu $\rightarrow$ kertas (85,7\%)}\par\medskip
+\sample{rock-paper-scissors}{yolo-wrong-3}{00021 · kertas $\rightarrow$ gunting (75,3\%)}\hfill
+\sample{rock-paper-scissors}{yolo-missed-1}{00059 · gunting $\rightarrow$ gagal deteksi}
+\caption{Prediksi YOLO pada enam citra uji gestur. Label di sebelah kiri panah mengikuti anotasi resmi.}
+\end{figure}
+Pada 00048 dan 00004, kotak membatasi daerah jari dan telapak meskipun wajah terlihat jelas. Pada 00021, tangan mendekati tepi atas dan sebagian bentuknya sulit dibaca. Prediksi gunting menunjukkan bahwa menemukan lokasi tangan saja belum menjamin kelas benar.
+
+Tiga contoh lain memperlihatkan ketidaksesuaian antara isi gambar dan label acuan. Pada 00012, jari tampak mengepal, sedangkan acuan menyatakan kertas. Pada 00041, jari terlihat lurus dan rapat, sedangkan acuan menyatakan batu. Pada 00059, citra menampilkan ikan badut dan anemon tanpa tangan yang terlihat. Label TXT dan CSV mencatat gunting. YOLO tidak mengeluarkan kotak dan pengklasifikasi klasik memilih batu. Ketiga citra tetap dihitung dengan label resmi. Dengan demikian, sebagian kesalahan terhadap acuan sulit diatribusikan pada kemampuan model membaca bentuk jari.
+
+Kasus 00062 memperlihatkan pengaruh pemilihan satu prediksi. Dua kotak hampir berimpit pada tangan yang sama. Program memperoleh skor 55,06\% untuk kertas dan 42,69\% untuk gunting. Keduanya melewati ambang 35\% dan berasal dari kelas berbeda. Sesuai aturan pengujian, program memilih kertas dan mencatat satu kesalahan terhadap acuan gunting.
+
+Selisih antara mAP50 sebesar 0,8847 dan mAP50--95 sebesar 0,5819 menunjukkan bahwa sebagian kotak kehilangan kecocokan pada syarat irisan yang lebih ketat. Batas tangan dan pergelangan dapat sulit ditentukan saat jari menyentuh tepi gambar atau lengan memanjang ke luar kotak. Akurasi kelas tidak mengukur perbedaan batas tersebut.
+
+\clearpage
+\section{Kartu remi dengan metode klasik}
+Metode klasik mengenali 512 dari 520 kartu. Lima citra gagal dilokalisasi dan tiga lainnya menghasilkan label yang salah. Durasi rata-ratanya 6,88 ms per citra. Pada data ini, durasi tersebut sekitar seperlima durasi YOLO. Geometri kartu yang teratur memungkinkan pengklasifikasi linear bekerja dengan baik setelah program meluruskan gambar.
+\begin{figure}[H]\centering
+\classiccard{correct-1}{00462 · KH $\rightarrow$ KH}\hfill
+\classiccard{correct-3}{00253 · 7D $\rightarrow$ 7D}\par\medskip
+\classiccard{wrong-1}{00087 · 3C $\rightarrow$ 8C}\hfill
+\classiccard{wrong-2}{00501 · QH $\rightarrow$ KC}\par\medskip
+\classiccard{wrong-3}{00034 · 10S $\rightarrow$ 8S}\hfill
+\classiccard{missed-3}{00463 · KH $\rightarrow$ gagal}
+\caption{Masukan dengan garis kontur dan keluaran koreksi perspektif. Panel terakhir menunjukkan masker ketika program gagal memilih kontur.}
+\end{figure}
+Pada 00462 dan 00253, pemetaan perspektif menempatkan indeks di sudut kiri atas dan mengembalikan susunan simbol ke posisi tegak. Pada 00087, bagian atas hasil pelurusan masih memuat batu. Pada 00501, tepi citra hasil pelurusan juga memuat latar dan indeks bergeser masuk dari sudut. Perubahan ini menggeser gradien di dalam sel HOG yang seharusnya menggambarkan nilai dan jenis kartu.
+
+Pada 00034, program mempertahankan jenis sekop tetapi memilih delapan untuk kartu sepuluh. Kedua kelas memiliki susunan simbol yang padat. Indeks di sudut ikut menentukan pembedaan keduanya, sementara hasil pelurusan di sisi kiri masih memuat sebagian latar. Pada 00463, bagian putih yang tersisa mengelilingi ilustrasi raja membentuk kontur terputus. Tanpa bidang yang lolos penyaringan, pengklasifikasi tidak menerima vektor masukan.
+
+\clearpage
+\section{Matriks 52 kelas kartu}
+\figurepanel{1}{../out/results/playing-cards/classical-confusion.png}{Matriks metode klasik. Setiap baris memuat sepuluh kartu dari kelas sebenarnya. Sel kosong bernilai nol.}
+Lima kegagalan lokalisasi terjadi pada JS, KH, KC, KS, dan QC. Tiga kesalahan klasifikasi berasal dari tiga kelas berbeda. Kelas 8C dan 8S masing-masing menerima satu prediksi tambahan dari 3C dan 10S. Kesalahan QH menjadi KC mengubah nilai sekaligus jenis kartu. Kelas dengan citra yang gagal diproses kehilangan satu atau lebih pasangan benar pada diagonal. Kolom paling kanan memisahkan kasus ini dari perpindahan ke kelas kartu lain.
+
+\clearpage
+\section{Kartu remi dengan YOLO}
+\figurepanel{0.95}{../out/results/playing-cards/yolo-confusion.png}{Matriks YOLO. Seluruh 520 label cocok dengan anotasi acuan.}
+Pada ambang yang dipilih melalui validasi, YOLO menghasilkan sepuluh prediksi benar untuk masing-masing kelas. Tidak ditemukan salah kelas maupun kegagalan deteksi pada bagian uji kartu. Nilai mAP50 sebesar 0,9950 dan mAP50--95 sebesar 0,9946 berasal dari evaluasi seluruh deteksi, yang juga mempertimbangkan urutan skor dan kesesuaian kotak. Akurasi 100\% hanya mensyaratkan kecocokan satu label per citra.
+\begin{figure}[H]\centering
+\sample{playing-cards}{yolo-correct-1}{00462 · KH (96,9\%)}\hfill
+\sample{playing-cards}{yolo-correct-3}{00253 · 7D (98,2\%)}
+\caption{Kotak YOLO melingkupi kartu utuh pada latar biru dan kayu.}
+\end{figure}

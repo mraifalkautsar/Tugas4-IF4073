@@ -1,0 +1,23 @@
+% The image identifiers below refer to entries in each task's metrics.json.
+\newcommand{\sample}[3]{%
+  \begin{minipage}[t]{0.48\linewidth}\centering
+    \includegraphics[width=\linewidth,height=35mm,keepaspectratio]{../out/results/#1/examples/#2-output.jpg}\\[-2pt]
+    {\small #3\par}
+  \end{minipage}}
+\newcommand{\classiccard}[2]{%
+  \begin{minipage}[t]{0.48\linewidth}\centering
+    \includegraphics[width=0.54\linewidth,height=38mm,keepaspectratio]{../out/results/playing-cards/examples/classical-#1-output.jpg}\hfill
+    \includegraphics[width=0.42\linewidth,height=38mm,keepaspectratio]{../out/results/playing-cards/examples/classical-#1-intermediate.jpg}\\[-2pt]
+    {\small #2\par}
+  \end{minipage}}
+\newcommand{\gesturepair}[3]{%
+  \begin{minipage}[t]{0.237\linewidth}\centering
+    \includegraphics[width=\linewidth,height=28mm,keepaspectratio]{../out/results/rock-paper-scissors/examples/classical-#1-input.jpg}\\
+    \includegraphics[width=\linewidth,height=14mm,keepaspectratio]{../out/results/rock-paper-scissors/examples/classical-#1-intermediate.jpg}\\[-2pt]
+    {\small #2\\Prediksi #3\par}
+  \end{minipage}}
+\newcommand{\frameexample}[2]{%
+  \begin{minipage}[t]{0.48\linewidth}\centering
+    \includegraphics[width=\linewidth,height=36mm,keepaspectratio]{../out/extra/#1.jpg}\\[-2pt]
+    {\small #2\par}
+  \end{minipage}}

@@ -1,0 +1,134 @@
+{
+  "count": 69,
+  "device": "cpu",
+  "accelerator": "cpu",
+  "examples": {
+    "classical": {
+      "correct-1": {
+        "image": "test_00048.jpg",
+        "expected": "scissors",
+        "predicted": "scissors",
+        "confidence": null,
+        "ms": 21.696111998608103
+      },
+      "correct-2": {
+        "image": "test_00037.jpg",
+        "expected": "rock",
+        "predicted": "rock",
+        "confidence": null,
+        "ms": 20.664617000875296
+      },
+      "wrong-1": {
+        "image": "test_00025.jpg",
+        "expected": "rock",
+        "predicted": "paper",
+        "confidence": null,
+        "ms": 35.18100800283719
+      },
+      "correct-3": {
+        "image": "test_00004.jpg",
+        "expected": "paper",
+        "predicted": "paper",
+        "confidence": null,
+        "ms": 20.49241699933191
+      },
+      "wrong-2": {
+        "image": "test_00068.jpg",
+        "expected": "scissors",
+        "predicted": "paper",
+        "confidence": null,
+        "ms": 31.4898769975116
+      },
+      "wrong-3": {
+        "image": "test_00042.jpg",
+        "expected": "rock",
+        "predicted": "scissors",
+        "confidence": null,
+        "ms": 18.00734599964926
+      },
+      "wrong-4": {
+        "image": "test_00013.jpg",
+        "expected": "paper",
+        "predicted": "rock",
+        "confidence": null,
+        "ms": 19.52761000211467
+      }
+    },
+    "yolo": {
+      "correct-1": {
+        "image": "test_00048.jpg",
+        "expected": "scissors",
+        "predicted": "scissors",
+        "confidence": 0.8954761028289795,
+        "ms": 24.463965997711057
+      },
+      "correct-2": {
+        "image": "test_00037.jpg",
+        "expected": "rock",
+        "predicted": "rock",
+        "confidence": 0.9745152592658997,
+        "ms": 23.781381001754198
+      },
+      "correct-3": {
+        "image": "test_00004.jpg",
+        "expected": "paper",
+        "predicted": "paper",
+        "confidence": 0.7542415261268616,
+        "ms": 21.89151399943512
+      },
+      "wrong-1": {
+        "image": "test_00012.jpg",
+        "expected": "paper",
+        "predicted": "rock",
+        "confidence": 0.8980950117111206,
+        "ms": 25.42576999985613
+      },
+      "missed-1": {
+        "image": "test_00059.jpg",
+        "expected": "scissors",
+        "predicted": "Gagal",
+        "confidence": null,
+        "ms": 18.62235199951101
+      },
+      "wrong-2": {
+        "image": "test_00062.jpg",
+        "expected": "scissors",
+        "predicted": "paper",
+        "confidence": 0.5506210327148438,
+        "ms": 19.21705100176041
+      },
+      "wrong-3": {
+        "image": "test_00021.jpg",
+        "expected": "paper",
+        "predicted": "scissors",
+        "confidence": 0.7526338696479797,
+        "ms": 24.379028000112157
+      },
+      "wrong-4": {
+        "image": "test_00041.jpg",
+        "expected": "rock",
+        "predicted": "paper",
+        "confidence": 0.8568687438964844,
+        "ms": 20.980678000341868
+      }
+    }
+  },
+  "classical": {
+    "accuracy": 0.5942028985507246,
+    "macro_f1": 0.5919724375538329,
+    "mean_ms": 22.353166710409045,
+    "median_ms": 20.426885999768274,
+    "missed": 0,
+    "wrong_class": 28
+  },
+  "yolo": {
+    "accuracy": 0.9130434782608695,
+    "macro_f1": 0.9197432231659799,
+    "mean_ms": 22.593910231871238,
+    "median_ms": 22.158981999382377,
+    "missed": 1,
+    "wrong_class": 5,
+    "map50": 0.8847320837815168,
+    "map50_95": 0.5818854330085994
+  }
+}

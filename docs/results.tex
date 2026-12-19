@@ -1,0 +1,14 @@
+\section{Hasil pengujian utama}
+\begin{table}[H]\centering\small
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{llrrrrrrrrr}\toprule
+& & \multicolumn{3}{c}{Jumlah citra} & \multicolumn{2}{c}{Pengenalan} & \multicolumn{2}{c}{Waktu (ms)} & \multicolumn{2}{c}{mAP}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
+Masalah & Metode & Benar & Salah & Gagal & Akurasi & F1 & Rerata & Median & 50 & 50--95\\\midrule
+Gestur & Klasik & 41 & 28 & 0 & 59,42\% & 0,5920 & 22,35 & 20,43 & --- & ---\\
+Gestur & YOLO & 63 & 5 & 1 & 91,30\% & 0,9197 & 22,59 & 22,16 & 0,8847 & 0,5819\\
+Kartu & Klasik & 512 & 3 & 5 & 98,46\% & 0,9892 & 6,88 & 6,61 & --- & ---\\
+Kartu & YOLO & 520 & 0 & 0 & 100,00\% & 1,0000 & 32,21 & 30,25 & 0,9950 & 0,9946\\
+\bottomrule\end{tabular}
+\caption{Hasil uji resmi. Salah menyatakan salah kelas dan gagal menyatakan ketiadaan prediksi. F1 memakai rata-rata makro. Waktu dihitung per citra. mAP hanya berlaku untuk deteksi YOLO.}
+\end{table}

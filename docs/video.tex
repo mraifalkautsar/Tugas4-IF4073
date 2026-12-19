@@ -1,0 +1,31 @@
+\clearpage
+\section{Hasil pada enam kondisi}
+\input{video-table.tex}
+Setelah mengeluarkan bingkai pertama dari pengukuran waktu, rata-rata inferensi YOLO pada CPU mencapai 22,40 ms untuk gestur dan 22,67 ms untuk kartu. Keduanya berada di bawah interval 66,67 ms antarbingkai video 15 fps. Angka ini mencakup prapemrosesan dan inferensi sampai kotak tersedia. Pembacaan berkas dan penggambaran panel memerlukan waktu tambahan.
+
+\begin{figure}[H]\centering
+\frameexample{rock-paper-scissors-normal-correct}{Bingkai 0 · kertas $\rightarrow$ kertas}\hfill
+\frameexample{rock-paper-scissors-miring-wrong}{Bingkai 24 · kertas $\rightarrow$ gunting}\par\medskip
+\frameexample{rock-paper-scissors-jauh-missed}{Bingkai 36 · kertas tidak terdeteksi}\hfill
+\frameexample{rock-paper-scissors-berpola-missed}{Bingkai 48 · kertas tidak terdeteksi}
+\caption{Prediksi untuk sumber tangan yang sama setelah rotasi, perubahan skala, dan pergantian latar.}
+\end{figure}
+
+Pada gestur, YOLO memberi label benar pada 222 dari 432 bingkai. Kondisi redup menghasilkan 60 prediksi benar, sedangkan kondisi normal menghasilkan 48. Perbedaan itu hanya setara dengan satu segmen 12 bingkai. Sampel yang terbatas belum cukup untuk menyimpulkan bahwa pencahayaan redup pada umumnya membantu deteksi.
+
+Pengecilan tangan mengakibatkan 60 kegagalan deteksi dan latar berpola mengakibatkan 72. Pada bingkai 36, pemisahan jari makin kecil setelah gambar masuk ke detektor. Pada bingkai 48, batas petak di sekitar jari membentuk banyak tepi dengan kontras tinggi. Kedua perubahan berkaitan dengan hilangnya deteksi pada ambang 0,35. Bingkai 24 menunjukkan jenis kesalahan lain. Lokasi telapak masih terdeteksi, tetapi orientasi yang miring membuat program memilih gunting.
+
+\clearpage
+\section{Perubahan pola cetak kartu}
+\begin{figure}[H]\centering
+\frameexample{playing-cards-normal-correct}{Bingkai 0 · 10D $\rightarrow$ 10D}\hfill
+\frameexample{playing-cards-normal-wrong}{Bingkai 72 · 6C $\rightarrow$ 6S}\par\medskip
+\frameexample{playing-cards-gerak-wrong}{Bingkai 60 · 10D $\rightarrow$ 10H}\hfill
+\frameexample{playing-cards-jauh-missed}{Bingkai 36 · 10D tidak terdeteksi}
+\caption{Kartu dengan nilai yang benar masih dapat memperoleh jenis yang salah. Kolom kanan menunjukkan salah jenis dan kegagalan deteksi.}
+\end{figure}
+Pada video kartu, YOLO mengenali 108 dari 432 bingkai dan metode klasik mengenali 280. YOLO mengenali seluruh kartu pada data resmi, tetapi hanya 24 dari 72 bingkai normal pada klip tambahan. Sumber tambahan mencakup rancangan indeks, proporsi simbol, dan latar berbeda dari generator resmi. Perubahan beberapa faktor sekaligus membatasi kesimpulan tentang pengaruh setiap faktor secara terpisah.
+
+Pada bingkai 72, program mengenali nilai enam tetapi memilih sekop untuk kartu keriting dengan skor sekitar 95\%. Keduanya memakai tinta hitam dan menempatkan enam simbol dalam pola serupa. Pada bingkai 60, keluaran berubah dari 10D menjadi 10H saat kartu bergerak dan citra diberi pengaburan. Jenis yang sama-sama berwarna merah bergantung pada batas simbol yang halus. Skor tinggi pada kedua kesalahan tersebut memperlihatkan bahwa ambang yang dipilih pada validasi resmi belum menjamin ketepatan pada rancangan cetak lain.
+
+Pada kondisi jauh, 60 bingkai kehilangan seluruh deteksi dan 12 lainnya memperoleh label salah. Metode klasik masih mengenali 48 bingkai. Koreksi perspektif dapat mengembalikan letak relatif simbol ketika bidang putih cukup jelas untuk dilokalisasi. Pengujian ini hanya memuat enam identitas kartu. Hasil 280 bingkai benar belum mewakili semua desain dan kelas kartu fisik.

@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+/dataset/IF4073-Tugas4-Dataset/
+/out/runs/
+*.aux
+*.log
+/yolo11n.pt
+/docs/*.out
+/docs/*.toc
+/docs/*.xdv
+/docs/*.fls
+/docs/*.fdb_latexmk
+/docs/*.synctex.gz
+.ruff_cache/

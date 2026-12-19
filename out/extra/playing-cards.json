@@ -1,0 +1,72 @@
+{
+  "frames": 432,
+  "conditions": {
+    "normal": {
+      "classical": {
+        "correct": 48,
+        "wrong": 24
+      },
+      "yolo": {
+        "correct": 24,
+        "wrong": 36,
+        "missed": 12
+      }
+    },
+    "redup": {
+      "classical": {
+        "correct": 48,
+        "missed": 24
+      },
+      "yolo": {
+        "correct": 24,
+        "wrong": 36,
+        "missed": 12
+      }
+    },
+    "miring": {
+      "classical": {
+        "correct": 48,
+        "wrong": 24
+      },
+      "yolo": {
+        "correct": 24,
+        "wrong": 45,
+        "missed": 3
+      }
+    },
+    "jauh": {
+      "classical": {
+        "correct": 48,
+        "missed": 24
+      },
+      "yolo": {
+        "missed": 60,
+        "wrong": 12
+      }
+    },
+    "berpola": {
+      "classical": {
+        "correct": 48,
+        "wrong": 24
+      },
+      "yolo": {
+        "correct": 24,
+        "wrong": 48
+      }
+    },
+    "gerak": {
+      "classical": {
+        "correct": 40,
+        "wrong": 22,
+        "missed": 10
+      },
+      "yolo": {
+        "wrong": 46,
+        "missed": 14,
+        "correct": 12
+      }
+    }
+  },
+  "device": "cpu",
+  "mean_yolo_ms": 22.67395875176235
+}

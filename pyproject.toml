@@ -1,0 +1,27 @@
+[project]
+name = "if4073-recognition"
+version = "1.0.0"
+description = "Pengenalan gestur dan kartu remi dengan metode klasik dan YOLO"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "joblib>=1.4,<2",
+    "matplotlib>=3.9,<4",
+    "numpy>=2.1,<2.4",
+    "opencv-python>=4.11,<5",
+    "pillow>=11,<13",
+    "pyyaml>=6,<7",
+    "scikit-learn>=1.6,<1.9",
+    "threadpoolctl>=3.5,<4",
+    "torch==2.9.1",
+    "torchvision==0.24.1",
+    "ultralytics==8.3.251",
+]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" }]
+torchvision = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true

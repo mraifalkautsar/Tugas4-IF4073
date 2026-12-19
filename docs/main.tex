@@ -1,0 +1,193 @@
+% !TeX program = xelatex
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[margin=2.5cm,footskip=1.3cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Heros}
+\usepackage[provide=*,indonesian]{babel}
+\usepackage{amsmath,booktabs,caption,fancyhdr,float,graphicx,microtype,setspace,tabularx,titlesec,xcolor,xurl,hyperref}
+\definecolor{accent}{HTML}{155A61}
+\definecolor{ink}{HTML}{132A40}
+\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=ink,citecolor=accent,
+  pdftitle={Pengenalan Objek dengan Metode Klasik dan Deep Learning},
+  pdfauthor={Muhammad Ra'if Alkautsar}}
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
+\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
+\setstretch{1.14}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\setcounter{tocdepth}{1}
+\setlength{\headheight}{15pt}
+\titleformat{\chapter}[display]{\sffamily\bfseries\color{ink}\LARGE}
+  {\color{accent}\normalsize BAB \thechapter}{5pt}{}
+\titlespacing*{\chapter}{0pt}{0pt}{14pt}
+\titleformat{\section}{\color{ink}\sffamily\large\bfseries}{\thesection}{8pt}{}
+\titlespacing*{\section}{0pt}{10pt}{2pt}
+\renewcommand{\arraystretch}{1.18}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\newcommand{\footerstyle}{\fancyhf{}\fancyfoot[L]{\small\sffamily IF4073 Pemrosesan Citra Digital}
+  \fancyfoot[R]{\sffamily\thepage}\renewcommand{\headrulewidth}{0pt}}
+\pagestyle{fancy}\footerstyle
+\fancypagestyle{plain}{\footerstyle}
+\newcommand{\sourcefile}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\photo}{figures/13523011.jpg}
+\newcommand{\repository}{Repositori Git lokal \sourcefile{Tugas4-IF4073}. Pranala GitHub menyusul.}
+\IfFileExists{repository.tex}{\input{repository.tex}}{}
+\newcommand{\figurepanel}[3]{%
+  \begin{figure}[H]\centering\includegraphics[width=#1\linewidth]{#2}\caption{#3}\end{figure}}
+\begin{document}
+
+\renewcommand{\bibname}{Daftar Pustaka}
+\begin{titlepage}
+\centering\sffamily
+\vspace*{8mm}
+{\large\bfseries\color{accent} LAPORAN TUGAS 4 IF4073\par}
+{\large Pemrosesan Citra Digital\par}
+\vspace{12mm}
+{\fontsize{22}{27}\selectfont\bfseries\color{ink} Pengenalan Objek dengan Metode Klasik\\dan \textit{Deep Learning}\par}
+\vspace{4mm}
+{\large Gestur Batu, Gunting, Kertas dan Kartu Remi\par}
+\vspace{17mm}
+\IfFileExists{\photo}{\includegraphics[width=46mm,height=62mm,keepaspectratio]{\photo}}{%
+  \fbox{\parbox[c][60mm][c]{45mm}{\centering Foto menyusul}}}
+\vspace{8mm}\par
+{\large\bfseries Muhammad Ra'if Alkautsar\par}
+{\large 13523011\par}
+\vfill
+{\bfseries PROGRAM STUDI TEKNIK INFORMATIKA\\
+SEKOLAH TEKNIK ELEKTRO DAN INFORMATIKA\\
+INSTITUT TEKNOLOGI BANDUNG\par}
+Semester I Tahun Akademik 2026/2027
+\end{titlepage}
+\setcounter{page}{2}
+\begingroup\singlespacing\tableofcontents\endgroup
+
+\chapter{Tujuan dan rancangan percobaan}
+\section{Masalah pengenalan objek}
+Seorang pemain dapat menunjukkan telapak tangan ke arah kamera atau memiringkannya hingga hanya sisi jari yang terlihat. Kedua pose itu tetap berarti kertas. Sebaliknya, dua kartu dengan susunan lambang yang hampir sama bisa memiliki identitas berbeda hanya karena bentuk lambangnya. Aplikasi ini menguji kemampuan dua pendekatan untuk menghadapi variasi tersebut pada citra tunggal.
+
+Untuk gestur, aplikasi memilih satu dari tiga label, yaitu \textit{paper} (kertas), \textit{rock} (batu), dan \textit{scissors} (gunting). Untuk kartu, label terdiri atas nilai A, 2 sampai 10, J, Q, atau K dan satu huruf jenis kartu, yaitu C (keriting), D (wajik), H (hati), atau S (sekop). Sebagai contoh, AH menyatakan as hati. Kesalahan satu komponen membuat seluruh prediksi kartu salah.
+
+Pengenalan kelas menjawab objek apa yang tampak pada citra. Deteksi juga menentukan letaknya. Program membandingkan klasifikasi berdasarkan ciri buatan tangan dengan detektor YOLO yang mempelajari ciri dan lokasi lewat pelatihan. Kedua pendekatan menerima piksel yang sama pada saat pengujian. Evaluasi deteksi mengukur kualitas kotak keluaran YOLO secara terpisah.
+
+\section{Data dan batas penggunaan}
+Arsip resmi IF4073 memuat foto gestur dari Rock Paper Scissors SXSW dan citra kartu sintetis yang dibuat dengan \textit{playing-card-concept-generator} \cite{spec,roboflow,generator}. Setiap citra memiliki satu anotasi kelas dan satu kotak objek. Pada kartu remi, kotak melingkupi seluruh kartu. Tabel berikut merangkum pembagian dari asisten.
+\begin{table}[H]\centering
+\begin{tabular}{lrrrrr}\toprule
+Masalah & Kelas & Latih & Validasi & Uji & Total\\\midrule
+Gestur & 3 & 483 & 138 & 69 & 690\\
+Kartu & 52 & 3.640 & 1.040 & 520 & 5.200\\\midrule
+Jumlah & & 4.123 & 1.178 & 589 & 5.890\\\bottomrule
+\end{tabular}\caption{Jumlah citra pada pembagian resmi 70\%, 20\%, dan 10\%.}\end{table}
+Setiap kelas gestur memiliki 161 citra latih, 46 validasi, dan 23 uji. Untuk kartu, jumlahnya 70, 20, dan 10. Modul \sourcefile{dataset.py} membaca urutan kelas dari \sourcefile{data.yaml}, memeriksa jumlah anotasi serta rentang koordinat, dan menulis salinan konfigurasi dengan direktori absolut agar Ultralytics menemukan ketiga bagian data.
+
+Penyusunan kosakata visual, pelatihan pengklasifikasi, augmentasi, dan pembaruan bobot YOLO hanya memakai data latih. Data validasi menentukan konfigurasi model, \textit{checkpoint}, dan ambang skor. Label uji dipakai setelah inferensi untuk menghitung metrik. Video tambahan memakai sumber terpisah dan disajikan pada bab pengujian video.
+
+\chapter{Implementasi program}
+\section{Antarmuka dan alur pemakaian}
+Aplikasi berjalan dengan Python 3.12 dan Tkinter. Setelah menjalankan \sourcefile{uv sync} dan \sourcefile{uv run startup.py}, pengguna memilih masalah dan metode, menekan \textbf{Buka citra}, lalu \textbf{Kenali}. Panel kiri menampilkan masukan. Panel kanan memperlihatkan tahap pengolahan metode klasik atau kotak hasil deteksi YOLO. Bagian bawah memuat label dan waktu pemrosesan. Saat pilihan berubah, program menghapus hasil lama agar pengguna dapat membandingkan dua metode dengan masukan yang sama.
+\figurepanel{0.95}{figures/gui-classical.png}{Antarmuka metode klasik pada citra validasi gestur. Panel kanan memperlihatkan hasil CLAHE dan masker warna.}
+\section{Struktur perangkat lunak}
+Modul \sourcefile{gui/recognition_app.py} menjadwalkan pekerjaan model pada satu utas terpisah. Utas utama menangani kontrol dan pembaruan tampilan. Program menyimpan model yang sudah dimuat selama sesi agar pergantian citra dapat memakai bobot yang sama. Fungsi \sourcefile{predict} di \sourcefile{classical.py} dan \sourcefile{yolo.py} menerima larik piksel BGR. Modul \sourcefile{drawing.py} menggambar hasil setelah pencatatan waktu.
+
+Modul \sourcefile{train_classical.py} dan \sourcefile{train_yolo.py} menghasilkan artefak pada direktori \sourcefile{out/models/}. Modul \sourcefile{evaluate.py} mengukur kinerja pada data resmi dan menyimpan prediksi per citra, matriks, serta metrik. Modul \sourcefile{evaluate_extra.py} memproses video dan menyimpan hasil per bingkai.
+
+\clearpage
+\section{Metode klasik untuk gestur}
+\input{gestures.tex}
+
+\clearpage
+\section{Metode klasik untuk kartu remi}
+Kartu memiliki bidang kertas yang relatif halus serta susunan simbol yang berulang. Orientasi kartu dapat berubah bebas, sehingga pengukuran posisi simbol memerlukan sistem koordinat yang konsisten. Program mencari kontur bidang kertas lalu memetakan keempat sudutnya ke persegi panjang tegak \cite{opencv}.
+
+\textbf{Segmentasi.} Program memperkecil sisi terpanjang citra hingga maksimum 560 piksel dan mengubah ruang warna ke HSV. Pada citra latih, batu berwarna abu-abu dan nat di antara batu bata kerap menyatu dengan kartu ketika segmentasi hanya mengandalkan kecerahan. Untuk menekan gangguan itu, masker pertama meminta saturasi $S\leq8$, nilai $V\geq70$, dan rentang lokal $V$ paling besar 7 dalam elemen elips $5\times5$. Nilai $S$ dan $V$ berada pada skala 0 sampai 255. Operasi pembukaan $3\times3$ membersihkan bintik kecil, dilasi mengembalikan batas, dan penutupan $5\times5$ menyambung celah. Masker kedua memakai $V\geq175$, $S\leq55$ dan pembukaan elips $5\times5$ untuk bidang terang yang kurang seragam.
+
+\textbf{Pemilihan bidang.} Untuk setiap masker, program memeriksa delapan kontur luar terbesar. Luas kandidat harus berada pada rentang 1,4\% hingga kurang dari 97\% luas citra. Program menyederhanakan selubung cembung dengan toleransi 2,5\% keliling. Jika hasilnya memiliki empat sudut, program memakai keempatnya. Bentuk lain memakai persegi panjang berotasi dengan luas minimum. Rasio sisi pendek terhadap sisi panjang $r$ harus berada di antara 0,35 dan 0,95. Kontur harus mengisi setidaknya 63\% bidang itu.
+
+Skor kandidat menggabungkan fraksi luas citra $a$, fraksi keterisian $f$ yang dibatasi pada 1, rasio $r$, serta rata-rata nilai dan saturasi ternormalisasi pada bidang tersebut.
+\[
+  s=a^{0{,}24} f^3 (1-|r-0{,}71|)\,\bar V\,(1-\bar S).
+\]
+Bobot pangkat tiga memberi penalti besar pada kontur tak beraturan. Fungsi \sourcefile{rectify} mengambil kandidat terbaik, menyusun sudut dengan sisi pendek di urutan pertama, lalu menerapkan transformasi perspektif ke bidang $120\times168$ piksel. Jika kandidat tidak ditemukan, aplikasi menampilkan masker dan mencatat kegagalan pengenalan.
+
+\textbf{Fitur.} Program mengestimasi kecerahan kertas $L$ dari persentil ke-82 intensitas abu-abu di bagian dalam kartu. Untuk menonjolkan tinta gelap dan merah, program mengambil maksimum antara $(L-I)/L$ dan $(R-\max(B,G))/140$, kemudian membatasinya ke $[0,1]$. HOG sembilan arah mengukur pola pada dua skala, yaitu bagian dalam kartu berukuran $72\times104$ dan indeks sudut kiri atas berukuran $32\times48$. Keduanya memakai sel $8\times8$ dan blok $2\times2$ sel. Program menambahkan peta kepadatan tinta $8\times12$ pada bagian tengah serta proporsi tinta merah terhadap gabungan tinta merah dan gelap. Rata-rata vektor pada orientasi awal dan putaran $180^\circ$ mengurangi ketergantungan pada sudut awal.
+\input{card-selection.tex}
+
+\clearpage
+\section{Deteksi dan klasifikasi dengan YOLO}
+YOLO memprediksi koordinat kotak dan skor kelas dari peta fitur pada beberapa skala. Program memakai YOLO11n dengan bobot awal COCO \cite{yolo,detect}. Varian nano memungkinkan pelatihan dua detektor terpisah pada GPU laptop 4 GB dan inferensi per bingkai. Resolusi 320 piksel menekan kebutuhan memori. Konsekuensinya, indeks kecil di sudut kartu dan detail ujung jari hanya menempati sedikit piksel.
+
+Untuk setiap masalah, Ultralytics memuat bobot awal umum, menyesuaikan kepala deteksi dengan jumlah kelas sasaran, dan memperbarui parameter menggunakan anotasi YOLO TXT. Setiap anotasi berisi indeks kelas, titik pusat, lebar, dan tinggi kotak ternormalisasi. Pelatihan mengoptimalkan galat lokalisasi, klasifikasi, dan \textit{distribution focal loss}. Program memilih bobot berdasarkan mAP50--95 validasi tertinggi.
+\input{training.tex}
+\figurepanel{0.68}{figures/gui-yolo.png}{Kotak, label kelas, dan skor keyakinan untuk deteksi kartu utuh.}
+\input{thresholds.tex}
+
+\chapter{Pengujian dan analisis}
+\begingroup
+\setstretch{1.04}
+\setlength{\intextsep}{6pt}
+\section{Prosedur pengukuran}
+Pengujian mencakup 69 citra gestur dan 520 citra kartu. Pada setiap masalah, kedua model memproses larik BGR yang sama. Urutan citra diacak dengan benih 4073 agar sampel visual mencakup beberapa kelas. Urutan metode bergantian antar-citra. Program memakai CPU AMD Ryzen 5 5600H dengan batas dua utas untuk OpenCV, PyTorch, dan pustaka numerik. Lima kali inferensi pada satu citra latih menghangatkan setiap jalur sebelum pengukuran. Jam \sourcefile{perf_counter} mulai tepat sebelum pemanggilan \sourcefile{predict} dan berhenti saat keluaran tersedia. Durasi meliputi prapemrosesan, ekstraksi fitur atau inferensi, dan penentuan hasil. Pemuatan model, pembacaan berkas, pelatihan, dan penggambaran tampilan berada di luar interval tersebut.
+
+Untuk pengenalan kelas, program memilih satu label per citra. Jika YOLO mengeluarkan beberapa kotak, label mengikuti kotak dengan skor tertinggi. Kolom \textit{Gagal} menampung citra tanpa prediksi. Matriks memakai baris kelas sebenarnya dan kolom hasil prediksi. Akurasi adalah jumlah label benar dibagi semua citra. Untuk $K$ kelas sasaran, F1 makro dihitung sebagai
+\[
+  F_{1,\mathrm{makro}}=\frac{1}{K}\sum_{k=1}^K
+    \frac{2TP_k}{2TP_k+FP_k+FN_k}.
+\]
+Salah klasifikasi menambah $FN$ kelas sebenarnya dan $FP$ kelas prediksi. Kegagalan menambah $FN$ kelas sebenarnya. Perataan memakai $K=3$ atau $K=52$. Semua kelas diberi bobot sama, termasuk kelas yang tidak pernah diprediksi.
+
+Untuk deteksi, \sourcefile{model.val} menjalankan evaluasi Ultralytics pada \sourcefile{split="test"} dengan skor minimum 0,001, ambang IoU NMS 0,70, dan batas standar 300 deteksi per citra \cite{val}. Fungsi ini memakai semua kotak setelah pascapemrosesan. IoU ialah perbandingan luas irisan kotak dan luas gabungannya. AP mengukur luas di bawah kurva presisi terhadap \textit{recall} untuk satu kelas. mAP50 merata-ratakan AP antarkelas pada IoU 0,50. mAP50--95 juga merata-ratakan hasil pada sepuluh ambang IoU dari 0,50 hingga 0,95 dengan langkah 0,05. Ambang pencocokan kotak ini memiliki fungsi berbeda dari IoU untuk menghapus prediksi yang saling bertumpuk.
+
+\input{results.tex}
+\endgroup
+\input{examples.tex}
+\input{analysis.tex}
+\chapter{Pengenalan pada video}
+\section{Masukan kamera dan pemutaran video}
+Pengguna memilih YOLO, menentukan permasalahan, kemudian menekan \textbf{Webcam} atau \textbf{Buka video}. Tombol \textbf{Stop} menghentikan aliran dan membebaskan kamera. Program membaca bingkai melalui OpenCV, meneruskan larik ke detektor yang sama dengan mode citra, lalu menggambar seluruh kotak, label, dan skor. Utas pemrosesan menyimpan hanya bingkai keluaran terbaru agar tampilan tidak menumpuk saat komputasi melambat. Label ringkas di bawah panel mengikuti prediksi dengan skor tertinggi. Masukan kamera dapat dipilih melalui opsi \sourcefile{--camera}.
+
+Lingkungan WSL pengujian tidak menyediakan perangkat kamera. Uji berikut menggunakan dua video MP4 pada jalur pemrosesan yang sama. Durasi inferensi yang dilaporkan mengukur pemrosesan bingkai. Latensi sensor, transfer dari kamera, dan kecepatan tampilan langsung dengan kamera fisik masih perlu diukur.
+\section{Rancangan uji tambahan}
+Program \sourcefile{extra_media.py} menyusun klip terpisah dari enam citra tangan sintetis karya Laurence Moroney dan enam wajah kartu dari Wikimedia Commons \cite{moroney,commons}. Keenam gestur mencakup dua sumber per kelas. Kartu yang diuji ialah 10D, 6C, 7S, AS, KH, dan QH. Setiap klip memuat 432 bingkai pada 640 $\times$ 480 piksel dan 15 bingkai per detik. Setiap objek muncul selama 12 bingkai pada setiap kondisi.
+\begin{table}[H]\centering
+\begin{tabularx}{\linewidth}{lX}\toprule
+Kondisi & Perubahan terhadap citra sumber\\\midrule
+Normal & Objek berada di tengah dengan latar polos.\\
+Redup & Intensitas keluaran menjadi $0{,}38I+8$.\\
+Miring & Sudut berubah dari $42^\circ$ hingga $54^\circ$.\\
+Jauh & Ukuran objek menjadi 46\% dari ukuran normal.\\
+Berpola & Latar diganti dengan petak dua warna.\\
+Gerak & Objek bergeser dan berputar dengan pengaburan horizontal 15 piksel.\\\bottomrule
+\end{tabularx}\caption{Enam kondisi sintetis dalam setiap video tambahan.}\end{table}
+Bingkai yang berurutan berasal dari objek yang sama. Karena itu, hitungan per bingkai menunjukkan kestabilan keluaran pada klip ini dan memiliki ketergantungan antarsampel. Hasilnya dilaporkan terpisah dari pengujian resmi.
+\input{video.tex}
+\chapter{Kesimpulan}
+\input{conclusion.tex}
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Daftar pustaka}
+\bibitem{spec} Tim Asisten IF4073. \textit{Tugas 4 IF4073 Pemrosesan Citra Digital, Semester I 2026/2027}. Institut Teknologi Bandung, 2026. \href{https://drive.google.com/file/d/1sTB3JpPP7eVHg7659SNgtWsWFWUbVuyT/view}{Arsip data resmi}.
+\bibitem{roboflow} Roboflow. \href{https://universe.roboflow.com/roboflow-58fyf/rock-paper-scissors-sxsw/dataset/1}{\textit{Rock Paper Scissors SXSW}, versi 1}.
+\bibitem{generator} J. Furby. \href{https://github.com/JackFurby/playing-card-concept-generator}{\textit{Playing Card Concept Generator}}.
+\bibitem{hog} N. Dalal dan B. Triggs. \href{https://lear.inrialpes.fr/people/triggs/pubs/Dalal-cvpr05.pdf}{Histograms of Oriented Gradients for Human Detection}. \textit{CVPR}, 2005.
+\bibitem{sift} D. G. Lowe. \href{https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf}{Distinctive Image Features from Scale-Invariant Keypoints}. \textit{International Journal of Computer Vision}, 60, hlm. 91--110, 2004.
+\bibitem{root} R. Arandjelović dan A. Zisserman. \href{https://www.robots.ox.ac.uk/~vgg/publications/2012/Arandjelovic12/arandjelovic12.pdf}{Three Things Everyone Should Know to Improve Object Retrieval}. \textit{CVPR}, 2012.
+\bibitem{svm} Scikit-learn. \href{https://scikit-learn.org/stable/modules/svm.html}{\textit{Support Vector Machines}}.
+\bibitem{opencv} OpenCV. \href{https://docs.opencv.org/4.x/da/d6e/tutorial_py_geometric_transformations.html}{\textit{Geometric Transformations of Images}}.
+\bibitem{yolo} Ultralytics. \href{https://docs.ultralytics.com/models/yolo11/}{\textit{YOLO11}}.
+\bibitem{detect} Ultralytics. \href{https://docs.ultralytics.com/tasks/detect/}{\textit{Object Detection}}.
+\bibitem{val} Ultralytics. \href{https://docs.ultralytics.com/modes/val/}{\textit{Model Validation}}.
+\bibitem{moroney} L. Moroney. \href{https://www.tensorflow.org/datasets/catalog/rock_paper_scissors}{\textit{Rock, Paper, Scissors Dataset}}, 2019.
+\bibitem{commons} Wikimedia Commons. \href{https://commons.wikimedia.org/wiki/Category:SVG_English_pattern_playing_cards}{\textit{English pattern playing cards}}, \href{https://commons.wikimedia.org/wiki/File:7_of_spades.svg}{\textit{7 of spades}} dan \href{https://commons.wikimedia.org/wiki/File:A_Queen_of_Hearts_playing_card.jpg}{\textit{A Queen of Hearts playing card}}. Atribusi per berkas tercantum dalam README.
+\end{thebibliography}
+\chapter*{Lampiran}
+\addcontentsline{toc}{chapter}{Lampiran}
+\section*{Repositori}
+\repository
+\section*{Pembagian tugas}
+Muhammad Ra'if Alkautsar (13523011) merupakan satu-satunya anggota. Lingkup pekerjaan mencakup pemeriksaan data, perancangan dua metode klasik, pelatihan YOLO, integrasi antarmuka, pengujian, analisis hasil, dan penyusunan laporan.
+\section*{Berkas pendukung}
+Direktori \sourcefile{out/models/} menyimpan bobot kedua detektor, ambang validasi, kosakata fitur, dan pengklasifikasi. Direktori \sourcefile{out/results/} memuat keluaran terpisah menurut masalah. Setiap berkas \sourcefile{*-predictions.csv} mencantumkan nama berkas, kelas sebenarnya, prediksi, skor YOLO jika tersedia, dan waktu pemrosesan. Matriks mentah tersimpan sebagai \sourcefile{*-confusion.csv}. Hasil pengujian video berada di \sourcefile{out/extra/}, dengan nomor bingkai yang dimulai dari nol.
+\end{document}
