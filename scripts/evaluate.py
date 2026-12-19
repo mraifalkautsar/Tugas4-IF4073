@@ -37,20 +37,32 @@ THRESHOLDS = (0.01, 0.05, 0.10, 0.15, 0.20, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75)
 def calibrate(task: str, device: str) -> dict:
     model = YoloRecognizer(task, device, calibration=True)
     names = dataset_config(task)["names"]
-    expected, candidates = [], []
+    expected = []
+    candidates = []
     for item in samples(task, "valid"):
         predictions = model.predict(read_image(item.path))
-        candidates.append(predictions[0] if predictions else None)
+        best = None
+        if predictions:
+            best = predictions[0]
+        candidates.append(best)
         expected.append(names[item.target])
 
     trials = []
+    best_score = -1.0
     for threshold in THRESHOLDS:
-        predicted = [
-            item.label if item and item.confidence > threshold else FAILURE for item in candidates
-        ]
-        score = f1_score(expected, predicted, labels=names, average="macro", zero_division=0)
-        trials.append({"confidence": threshold, "macro_f1": float(score)})
-    selected = max(trials, key=lambda item: (item["macro_f1"], item["confidence"]))
+        predicted = []
+        for detection in candidates:
+            if detection is not None and detection.confidence > threshold:
+                predicted.append(detection.label)
+            else:
+                predicted.append(FAILURE)
+        score = float(f1_score(expected, predicted, labels=names, average="macro", zero_division=0))
+        trial = {"confidence": threshold, "macro_f1": score}
+        trials.append(trial)
+        # The thresholds are ascending. On a tie, prefer the higher threshold.
+        if score >= best_score:
+            best_score = score
+            selected = trial
     settings = {
         "imgsz": model.settings["imgsz"],
         "confidence": selected["confidence"],
@@ -66,8 +78,20 @@ def calibrate(task: str, device: str) -> dict:
 
 def plot_matrix(matrix: np.ndarray, names: list[str], output: Path, title: str) -> None:
     large = len(names) > 10
-    fig, ax = plt.subplots(figsize=(11, 9.5) if large else (6, 4))
+    if large:
+        figure_size = (11, 9.5)
+        number_size = 6
+        label_size = 7
+        rotation = 90
+    else:
+        figure_size = (6, 4)
+        number_size = 10
+        label_size = 9
+        rotation = 0
+
+    fig, ax = plt.subplots(figsize=figure_size)
     plot = ax.imshow(matrix, cmap="Blues", vmin=0, interpolation="none")
+    midpoint = matrix.max() / 2
     for (row, col), value in np.ndenumerate(matrix):
         if value or not large:
             ax.text(
@@ -76,12 +100,12 @@ def plot_matrix(matrix: np.ndarray, names: list[str], output: Path, title: str) 
                 str(value),
                 ha="center",
                 va="center",
-                fontsize=6 if large else 10,
-                color="white" if value > matrix.max() / 2 else "#172b45",
+                fontsize=number_size,
+                color="white" if value > midpoint else "#172b45",
             )
-    ax.set_xticks(range(len(names) + 1), names + [FAILURE], rotation=90 if large else 0)
+    ax.set_xticks(range(len(names) + 1), names + [FAILURE], rotation=rotation)
     ax.set_yticks(range(len(names)), names)
-    ax.tick_params(labelsize=7 if large else 9, length=0)
+    ax.tick_params(labelsize=label_size, length=0)
     ax.set(xlabel="Prediksi", ylabel="Kelas sebenarnya", title=title)
     fig.colorbar(plot, ax=ax, fraction=0.04, pad=0.025)
     fig.savefig(output, dpi=180, bbox_inches="tight")
@@ -91,9 +115,10 @@ def plot_matrix(matrix: np.ndarray, names: list[str], output: Path, title: str) 
 def save_example(folder: Path, method: str, key: str, source: np.ndarray, result) -> None:
     output = folder / "examples"
     output.mkdir(exist_ok=True)
-    view = (
-        draw_classical(source, result) if method == "classical" else draw_detections(source, result)
-    )
+    if method == "classical":
+        view = draw_classical(source, result)
+    else:
+        view = draw_detections(source, result)
     cv2.imwrite(str(output / f"{method}-{key}-input.jpg"), source)
     cv2.imwrite(str(output / f"{method}-{key}-output.jpg"), view)
     if method == "classical":
@@ -110,7 +135,6 @@ def evaluate(task: str, device: str, destination: Path) -> None:
     detectors = {"classical": ClassicalRecognizer(task), "yolo": YoloRecognizer(task, device)}
     rows = {method: [] for method in detectors}
     examples = {method: {} for method in detectors}
-    elapsed = {method: [] for method in detectors}
 
     # Exercise every inference stage, including feature extraction and the classifier.
     warmup = read_image(samples(task, "train")[0].path)
@@ -129,13 +153,14 @@ def evaluate(task: str, device: str, destination: Path) -> None:
             start = perf_counter()
             result = detectors[method].predict(source)
             duration = 1000 * (perf_counter() - start)
+            predicted = FAILURE
+            confidence = None
             if method == "classical":
-                predicted, confidence = (result.label or FAILURE), None
-            else:
-                predicted, confidence = (
-                    (result[0].label, result[0].confidence) if result else (FAILURE, None)
-                )
-            elapsed[method].append(duration)
+                predicted = result.label or FAILURE
+            elif result:
+                best = result[0]
+                predicted = best.label
+                confidence = best.confidence
             row = {
                 "image": item.path.name,
                 "expected": expected,
@@ -144,16 +169,20 @@ def evaluate(task: str, device: str, destination: Path) -> None:
                 "ms": duration,
             }
             rows[method].append(row)
-            case = (
-                "correct"
-                if predicted == expected
-                else "missed"
-                if predicted == FAILURE
-                else "wrong"
-            )
-            taken = [r["expected"] for key, r in examples[method].items() if key.startswith(case)]
-            if len(taken) < 4 and (expected not in taken or case != "correct"):
-                key = f"{case}-{len(taken) + 1}"
+            if predicted == expected:
+                case = "correct"
+            elif predicted == FAILURE:
+                case = "missed"
+            else:
+                case = "wrong"
+            previous_labels = [
+                example["expected"]
+                for key, example in examples[method].items()
+                if key.startswith(case)
+            ]
+            repeated_correct_label = case == "correct" and expected in previous_labels
+            if len(previous_labels) < 4 and not repeated_correct_label:
+                key = f"{case}-{len(previous_labels) + 1}"
                 save_example(folder, method, key, source, result)
                 examples[method][key] = row
         if (index + 1) % 100 == 0:
@@ -164,6 +193,11 @@ def evaluate(task: str, device: str, destination: Path) -> None:
     for method, predictions in rows.items():
         actual = [row["expected"] for row in predictions]
         predicted = [row["predicted"] for row in predictions]
+        elapsed = [row["ms"] for row in predictions]
+        wrong_class = 0
+        for expected, label in zip(actual, predicted, strict=True):
+            if label != expected and label != FAILURE:
+                wrong_class += 1
         matrix = confusion_matrix(actual, predicted, labels=names + [FAILURE])[:-1]
         title = "Klasik" if method == "classical" else "YOLO"
         summary[method] = {
@@ -171,12 +205,10 @@ def evaluate(task: str, device: str, destination: Path) -> None:
             "macro_f1": float(
                 f1_score(actual, predicted, labels=names, average="macro", zero_division=0)
             ),
-            "mean_ms": float(np.mean(elapsed[method])),
-            "median_ms": float(np.median(elapsed[method])),
+            "mean_ms": float(np.mean(elapsed)),
+            "median_ms": float(np.median(elapsed)),
             "missed": predicted.count(FAILURE),
-            "wrong_class": sum(
-                a != p and p != FAILURE for a, p in zip(actual, predicted, strict=True)
-            ),
+            "wrong_class": wrong_class,
         }
         with (folder / f"{method}-predictions.csv").open("w", newline="") as file:
             writer = csv.DictWriter(file, fieldnames=predictions[0].keys())
@@ -185,7 +217,8 @@ def evaluate(task: str, device: str, destination: Path) -> None:
         with (folder / f"{method}-confusion.csv").open("w", newline="") as file:
             writer = csv.writer(file)
             writer.writerow(["actual/predicted", *names, FAILURE])
-            writer.writerows([name, *counts] for name, counts in zip(names, matrix, strict=True))
+            for name, counts in zip(names, matrix, strict=True):
+                writer.writerow([name, *counts])
         plot_matrix(matrix, names, folder / f"{method}-confusion.png", title)
 
     detector = detectors["yolo"]

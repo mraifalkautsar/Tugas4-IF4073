@@ -20,9 +20,9 @@ def cutout(path: Path, is_card: bool) -> np.ndarray:
     source = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
     if source is None:
         raise FileNotFoundError(path)
-    if source.shape[2] == 4 and is_card:
-        return source
     if is_card:
+        if source.shape[2] == 4:
+            return source
         return cv2.cvtColor(source, cv2.COLOR_BGR2BGRA)
     source = source[:, :, :3]
     # The licensed synthetic gesture stills have a light, neutral backdrop.
@@ -37,9 +37,12 @@ def cutout(path: Path, is_card: bool) -> np.ndarray:
 
 def frame_for(item: np.ndarray, condition: str, index: int, is_card: bool) -> np.ndarray:
     width, height = FRAME_SIZE
+    original_height, original_width = item.shape[:2]
     progress = index / (FRAMES_PER_SCENE - 1)
-    x, y = width / 2, height / 2
-    scale = (275 if is_card else 330) / item.shape[0]
+    x = width / 2
+    y = height / 2
+    target_height = 275 if is_card else 330
+    scale = target_height / original_height
     angle = 0
     if condition == "jauh":
         scale *= 0.46
@@ -50,22 +53,31 @@ def frame_for(item: np.ndarray, condition: str, index: int, is_card: bool) -> np
         y += 30 * sin(pi * progress)
         angle = 16 * sin(2 * pi * progress)
 
-    transform = cv2.getRotationMatrix2D((item.shape[1] / 2, item.shape[0] / 2), angle, scale)
-    transform[:, 2] += [x - item.shape[1] / 2, y - item.shape[0] / 2]
+    center_x = original_width / 2
+    center_y = original_height / 2
+    transform = cv2.getRotationMatrix2D((center_x, center_y), angle, scale)
+    transform[0, 2] += x - center_x
+    transform[1, 2] += y - center_y
     rgb = item[:, :, :3].astype(np.float32)
     alpha = item[:, :, 3].astype(np.float32) / 255
-    rgba = np.dstack((rgb * alpha[:, :, None], alpha))
-    fg = cv2.warpAffine(rgba, transform, FRAME_SIZE)
-    background = np.full(
-        (height, width, 3), (108, 100, 82) if is_card else (172, 175, 176), np.float32
-    )
+    # Premultiply the colors so interpolation across the cutout edge stays correct.
+    premultiplied_rgb = rgb * alpha[:, :, None]
+    rgba = np.dstack((premultiplied_rgb, alpha))
+    foreground = cv2.warpAffine(rgba, transform, FRAME_SIZE)
+    background_color = (108, 100, 82) if is_card else (172, 175, 176)
+    background = np.full((height, width, 3), background_color, np.float32)
     if condition == "berpola":
         for row in range(0, height, 32):
             for column in range(0, width, 48):
-                color = (112, 159, 165) if (row // 32 + column // 48) % 2 else (57, 91, 121)
+                tile_index = row // 32 + column // 48
+                color = (57, 91, 121)
+                if tile_index % 2:
+                    color = (112, 159, 165)
                 background[row : row + 32, column : column + 48] = color
 
-    frame = (background * (1 - fg[:, :, 3:4]) + fg[:, :, :3]).astype(np.uint8)
+    foreground_rgb = foreground[:, :, :3]
+    foreground_alpha = foreground[:, :, 3:4]
+    frame = (background * (1 - foreground_alpha) + foreground_rgb).astype(np.uint8)
     if condition == "redup":
         frame = np.clip(frame.astype(np.float32) * 0.38 + 8, 0, 255).astype(np.uint8)
     if condition == "gerak":
@@ -78,7 +90,13 @@ def frame_for(item: np.ndarray, condition: str, index: int, is_card: bool) -> np
 def build(task: str) -> None:
     is_card = task == "playing-cards"
     source = EXTRAS / "sources"
-    paths = sorted(path for path in source.glob("*.png") if ("-" not in path.stem) == is_card)
+    paths = []
+    for path in sorted(source.glob("*.png")):
+        # Card filenames have only a class label, such as KH or 10D.
+        # Gesture filenames include a source number after a hyphen.
+        source_is_card = "-" not in path.stem
+        if source_is_card == is_card:
+            paths.append(path)
     video = EXTRAS / f"{task}.mp4"
     writer = cv2.VideoWriter(str(video), cv2.VideoWriter_fourcc(*"mp4v"), FPS, FRAME_SIZE)
     if not writer.isOpened():

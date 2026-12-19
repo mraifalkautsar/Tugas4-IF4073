@@ -25,7 +25,9 @@ def run(task: str, device: str) -> None:
     capture = cv2.VideoCapture(str(video))
     if not capture.isOpened():
         raise OSError(f"Cannot open {video}")
-    totals = {name: {method: Counter() for method in ("classical", "yolo")} for name in CONDITIONS}
+    totals = {}
+    for condition in CONDITIONS:
+        totals[condition] = {"classical": Counter(), "yolo": Counter()}
     saved_cases = set()
     rows = []
 
@@ -36,31 +38,38 @@ def run(task: str, device: str) -> None:
                 read, image = capture.read()
                 if not read:
                     raise ValueError(f"Video ended early at frame {row['frame']}")
-                expected, condition = row["expected"], row["condition"]
+                expected = row["expected"]
+                condition = row["condition"]
                 classic_label = classical.predict(image).label
                 start = perf_counter()
                 detections = yolo.predict(image)
                 ms = (perf_counter() - start) * 1000
-                best = detections[0] if detections else None
-                yolo_label = best.label if best else None
-                for method, label in (("classical", classic_label), ("yolo", yolo_label)):
-                    status = (
-                        "correct" if label == expected else "missed" if label is None else "wrong"
-                    )
+                yolo_label = None
+                confidence = None
+                if detections:
+                    best = detections[0]
+                    yolo_label = best.label
+                    confidence = best.confidence
+
+                labels = {"classical": classic_label, "yolo": yolo_label}
+                for method, label in labels.items():
+                    if label == expected:
+                        status = "correct"
+                    elif label is None:
+                        status = "missed"
+                    else:
+                        status = "wrong"
                     totals[condition][method][status] += 1
-                    if method == "yolo" and (condition, status) not in saved_cases:
+                    case = (condition, status)
+                    if method == "yolo" and case not in saved_cases:
                         name = f"{task}-{condition}-{status}.jpg"
                         cv2.imwrite(str(report / name), draw_detections(image, detections))
-                        saved_cases.add((condition, status))
-                rows.append(
-                    row
-                    | {
-                        "classical": classic_label,
-                        "yolo": yolo_label,
-                        "confidence": best.confidence if best else None,
-                        "yolo_ms": ms,
-                    }
-                )
+                        saved_cases.add(case)
+                row["classical"] = classic_label
+                row["yolo"] = yolo_label
+                row["confidence"] = confidence
+                row["yolo_ms"] = ms
+                rows.append(row)
         if capture.read()[0]:
             raise ValueError(f"Video contains unlabeled frames: {video}")
     finally:
