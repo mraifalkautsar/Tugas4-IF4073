@@ -3,7 +3,7 @@
 import argparse
 import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import suppress
+from dataclasses import dataclass
 from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import Event
@@ -11,6 +11,7 @@ from time import monotonic, perf_counter
 from tkinter import filedialog, ttk
 
 import cv2
+import numpy as np
 from PIL import Image, ImageOps, ImageTk
 from threadpoolctl import threadpool_limits
 
@@ -19,17 +20,27 @@ from src.recognition.drawing import draw_detections
 from src.recognition.yolo import YoloRecognizer
 from src.utils.dataset import read_image
 
+GESTURE_TITLE = "Gestur batu, gunting, kertas"
+CLASSICAL_TITLE = "Metode klasik"
 TASK_NAMES = {
-    "Gestur batu, gunting, kertas": "rock-paper-scissors",
+    GESTURE_TITLE: "rock-paper-scissors",
     "Kartu remi": "playing-cards",
 }
-METHODS = {"Metode klasik": "classical", "YOLO": "yolo"}
+METHODS = {CLASSICAL_TITLE: "classical", "YOLO": "yolo"}
 BACKGROUND = "#101821"
 PANEL = "#152231"
 BORDER = "#293b4d"
 TEXT = "#edf5fa"
 MUTED = "#9fb2c2"
 ACCENT = "#93e7ac"
+
+
+@dataclass
+class InferenceView:
+    image: np.ndarray
+    label: str
+    milliseconds: float
+    stage: str
 
 
 class Preview(tk.Canvas):
@@ -47,7 +58,7 @@ class Preview(tk.Canvas):
         self.source = None
         self.photo = None
         self.placeholder = placeholder
-        self.bind("<Configure>", lambda _: self.render())
+        self.bind("<Configure>", self.render)
 
     def show(self, image=None, *, placeholder: str | None = None) -> None:
         self.source = None
@@ -58,23 +69,23 @@ class Preview(tk.Canvas):
             self.placeholder = placeholder
         self.render()
 
-    def render(self) -> None:
+    def render(self, _event=None) -> None:
         self.delete("all")
         width, height = self.winfo_width(), self.winfo_height()
         if self.source is None:
             self.create_text(
                 width / 2, height / 2, text=self.placeholder, fill=MUTED, font=("Helvetica", 11)
             )
-        else:
-            if width <= 16 or height <= 16:
-                return
-            thumbnail = ImageOps.contain(
-                self.source,
-                (width - 16, height - 16),
-                Image.Resampling.BILINEAR,
-            )
-            self.photo = ImageTk.PhotoImage(thumbnail)
-            self.create_image(width / 2, height / 2, image=self.photo)
+            return
+        if width <= 16 or height <= 16:
+            return
+        thumbnail = ImageOps.contain(
+            self.source,
+            (width - 16, height - 16),
+            Image.Resampling.BILINEAR,
+        )
+        self.photo = ImageTk.PhotoImage(thumbnail)
+        self.create_image(width / 2, height / 2, image=self.photo)
 
 
 class RecognitionApp:
@@ -89,8 +100,8 @@ class RecognitionApp:
         self.stop_signal = Event()
         self.frames = SimpleQueue()
         self.streaming = False
-        self.task = tk.StringVar(value=next(iter(TASK_NAMES)))
-        self.method = tk.StringVar(value=next(iter(METHODS)))
+        self.task = tk.StringVar(value=GESTURE_TITLE)
+        self.method = tk.StringVar(value=CLASSICAL_TITLE)
         self.status = tk.StringVar(value="Buka citra untuk memulai")
         self.source_name = tk.StringVar(value="Belum ada masukan")
         self.result = tk.StringVar(value="—")
@@ -169,9 +180,7 @@ class RecognitionApp:
             actions, text="Kenali", style="Accent.TButton", command=self.run_image
         )
         self.video_button = ttk.Button(actions, text="Buka video", command=self.open_video)
-        self.camera_button = ttk.Button(
-            actions, text="Webcam", command=lambda: self.start_stream(self.camera)
-        )
+        self.camera_button = ttk.Button(actions, text="Webcam", command=self.open_webcam)
         self.stop_button = ttk.Button(actions, text="Stop", command=self.stop_stream)
         for button in (
             self.open_button,
@@ -268,11 +277,10 @@ class RecognitionApp:
     def _model(self, task: str, method: str):
         key = (task, method)
         if key not in self.models:
-            self.models[key] = (
-                ClassicalRecognizer(task)
-                if method == "classical"
-                else YoloRecognizer(task, self.device)
-            )
+            if method == "classical":
+                self.models[key] = ClassicalRecognizer(task)
+            else:
+                self.models[key] = YoloRecognizer(task, self.device)
         return self.models[key]
 
     def open_image(self) -> None:
@@ -292,7 +300,10 @@ class RecognitionApp:
             self.status.set(str(error))
             return
         self.image = image
-        self.source_name.set(path.name if len(path.name) <= 48 else f"…{path.name[-47:]}")
+        filename = path.name
+        if len(filename) > 48:
+            filename = f"…{filename[-47:]}"
+        self.source_name.set(filename)
         self.original.show(image)
         self.change_selection()
         self.status.set("Citra siap. Pilih metode lalu klik Kenali.")
@@ -300,7 +311,8 @@ class RecognitionApp:
     def run_image(self) -> None:
         if self.image is None:
             return
-        task, method = TASK_NAMES[self.task.get()], METHODS[self.method.get()]
+        task = TASK_NAMES[self.task.get()]
+        method = METHODS[self.method.get()]
         self._set_busy(True)
         self.processed.show(placeholder="Memproses citra…")
         self.result.set("—")
@@ -309,31 +321,46 @@ class RecognitionApp:
         self.future = self.executor.submit(self._infer, self.image, task, method)
         self.root.after(25, self._poll_image)
 
-    def _infer(self, image, task, method):
+    def _infer(self, image: np.ndarray, task: str, method: str) -> InferenceView:
         model = self._model(task, method)
         with threadpool_limits(limits=2):
             start = perf_counter()
             result = model.predict(image)
             milliseconds = (perf_counter() - start) * 1000
         if method == "yolo":
-            label = f"{result[0].label} · {result[0].confidence:.1%}" if result else "Gagal deteksi"
-            return draw_detections(image, result), label, milliseconds, f"{len(result)} deteksi"
-        stage = "Koreksi perspektif" if result.box is not None else "Masker segmentasi"
-        if task == "rock-paper-scissors":
-            stage = "Kontras lokal (CLAHE) dan masker warna"
-        return result.intermediate, result.label or "Gagal mengenali kartu", milliseconds, stage
+            label = "Gagal deteksi"
+            if result:
+                best = result[0]
+                label = f"{best.label} · {best.confidence:.1%}"
+            preview = draw_detections(image, result)
+            stage = f"{len(result)} deteksi"
+        else:
+            label = result.label or "Gagal mengenali kartu"
+            preview = result.intermediate
+            if task == "rock-paper-scissors":
+                stage = "Kontras lokal (CLAHE) dan masker warna"
+            elif result.box is not None:
+                stage = "Koreksi perspektif"
+            else:
+                stage = "Masker segmentasi"
+
+        return InferenceView(preview, label, milliseconds, stage)
 
     def _poll_image(self) -> None:
         if not self.future.done():
             self.root.after(25, self._poll_image)
             return
         try:
-            view, label, ms, stage = self.future.result()
-            self.processed.show(view)
-            self.result.set(label)
-            self.timing.set(f"{ms:.1f} ms")
-            self.right_title.set("Deteksi YOLO" if self.method.get() == "YOLO" else stage)
-            self.status.set(stage if self.method.get() == "YOLO" else "Pengenalan selesai")
+            view = self.future.result()
+            self.processed.show(view.image)
+            self.result.set(view.label)
+            self.timing.set(f"{view.milliseconds:.1f} ms")
+            if self.method.get() == "YOLO":
+                self.right_title.set("Deteksi YOLO")
+                self.status.set(view.stage)
+            else:
+                self.right_title.set(view.stage)
+                self.status.set("Pengenalan selesai")
         except Exception as error:
             self.processed.show(placeholder="Pengenalan gagal")
             self.status.set(str(error))
@@ -346,12 +373,18 @@ class RecognitionApp:
         if path:
             self.start_stream(path)
 
+    def open_webcam(self) -> None:
+        self.start_stream(self.camera)
+
     def start_stream(self, source: int | str) -> None:
         self.streaming = True
         self.stop_signal.clear()
         self.image = None
         self.frames = SimpleQueue()
-        self.source_name.set(f"Webcam {source}" if isinstance(source, int) else Path(source).name)
+        if isinstance(source, int):
+            self.source_name.set(f"Webcam {source}")
+        else:
+            self.source_name.set(Path(source).name)
         self.status.set("Membuka sumber video…")
         self.original.show(placeholder="Memuat cuplikan…")
         self.processed.show(placeholder="Menyiapkan YOLO…")
@@ -366,35 +399,44 @@ class RecognitionApp:
         try:
             if not capture.isOpened():
                 raise OSError(f"Gagal membuka sumber video: {source}")
-            if isinstance(source, int):
+            from_webcam = isinstance(source, int)
+            delay = 0.0
+            if from_webcam:
                 capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-            fps = capture.get(cv2.CAP_PROP_FPS)
-            delay = 1 / fps if isinstance(source, str) and fps > 0 else 0
+            else:
+                fps = capture.get(cv2.CAP_PROP_FPS)
+                if fps > 0:
+                    delay = 1 / fps
             while not self.stop_signal.is_set():
                 start = monotonic()
                 okay, frame = capture.read()
                 if not okay:
-                    if isinstance(source, int) and not self.stop_signal.is_set():
+                    if from_webcam and not self.stop_signal.is_set():
                         raise OSError("Webcam berhenti mengirim gambar")
                     break
                 result = self._infer(frame, task, "yolo")
-                with suppress(Empty):
+                # Drop any frame the GUI has not displayed yet.
+                try:
                     self.frames.get_nowait()
+                except Empty:
+                    pass
                 self.frames.put((frame, result))
-                self.stop_signal.wait(max(0, delay - (monotonic() - start)))
+                elapsed = monotonic() - start
+                self.stop_signal.wait(max(0, delay - elapsed))
         finally:
             capture.release()
 
     def _poll_stream(self) -> None:
         try:
-            frame, (view, label, ms, status) = self.frames.get_nowait()
-            self.original.show(frame)
-            self.processed.show(view)
-            self.result.set(label)
-            self.timing.set(f"{ms:.1f} ms")
-            self.status.set(status)
+            frame, view = self.frames.get_nowait()
         except Empty:
             pass
+        else:
+            self.original.show(frame)
+            self.processed.show(view.image)
+            self.result.set(view.label)
+            self.timing.set(f"{view.milliseconds:.1f} ms")
+            self.status.set(view.stage)
         if not self.future.done() or not self.frames.empty():
             self.root.after(25, self._poll_stream)
             return
@@ -430,9 +472,15 @@ def main() -> None:
     root = tk.Tk()
     app = RecognitionApp(root, args.device, args.camera)
     if args.task:
-        app.task.set(next(name for name, value in TASK_NAMES.items() if value == args.task))
+        for title, task in TASK_NAMES.items():
+            if task == args.task:
+                app.task.set(title)
+                break
     if args.method:
-        app.method.set(next(name for name, value in METHODS.items() if value == args.method))
+        for title, method in METHODS.items():
+            if method == args.method:
+                app.method.set(title)
+                break
     app.change_selection()
     if args.image:
         app.load_image(args.image)
