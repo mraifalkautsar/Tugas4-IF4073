@@ -43,26 +43,30 @@ def yolo_config(task: str) -> Path:
 def samples(task: str, split: str) -> list[Sample]:
     config = dataset_config(task)
     folder = Path(config["path"]) / split
+    class_count = len(config["names"])
     items = []
+    observed_counts = Counter()
     for path in sorted((folder / "images").iterdir()):
         if path.suffix.lower() not in IMAGE_SUFFIXES:
             continue
-        label = (folder / "labels" / f"{path.stem}.txt").read_text().split()
-        if len(label) != 5:
+        label_path = folder / "labels" / f"{path.stem}.txt"
+        fields = label_path.read_text().split()
+        if len(fields) != 5:
             raise ValueError(f"Expected exactly one YOLO annotation for {path.name}")
-        target = int(label[0])
-        box = [float(value) for value in label[1:]]
-        if (
-            not 0 <= target < len(config["names"])
-            or not all(0 <= x <= 1 for x in box)
-            or min(box[2:]) <= 0
-        ):
+        target = int(fields[0])
+        box = [float(value) for value in fields[1:]]
+        _, _, width, height = box
+        valid_class = 0 <= target < class_count
+        valid_box = all(0 <= coordinate <= 1 for coordinate in box)
+        if not valid_class or not valid_box or width <= 0 or height <= 0:
             raise ValueError(f"Invalid YOLO annotation for {path.name}")
         items.append(Sample(path, target))
+        observed_counts[target] += 1
 
-    count = TASKS[task][SPLITS.index(split)]
-    expected = {index: count for index in range(len(config["names"]))}
-    if Counter(item.target for item in items) != expected:
+    split_index = SPLITS.index(split)
+    samples_per_class = TASKS[task][split_index]
+    expected_counts = dict.fromkeys(range(class_count), samples_per_class)
+    if observed_counts != expected_counts:
         raise ValueError(f"Unexpected class counts in {folder}")
     return items
 

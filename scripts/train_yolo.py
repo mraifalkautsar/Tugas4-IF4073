@@ -30,7 +30,11 @@ def train(task: str, device: str, workers: int, overrides: dict) -> None:
     for split in ("train", "valid"):
         samples(task, split)
     model = YOLO(pretrained_weights())
-    settings = TRAINING[task] | overrides
+    settings = TRAINING[task].copy()
+    settings.update(overrides)
+    flip_probability = 0.0
+    if task == "rock-paper-scissors":
+        flip_probability = 0.5
     model.train(
         data=str(yolo_config(task)),
         project=str(RUNS / "train"),
@@ -47,7 +51,7 @@ def train(task: str, device: str, workers: int, overrides: dict) -> None:
         degrees=8.0,
         translate=0.06,
         scale=0.20,
-        fliplr=0.5 if task == "rock-paper-scissors" else 0.0,
+        fliplr=flip_probability,
         plots=True,
         **settings,
     )
@@ -65,14 +69,18 @@ def main() -> None:
     parser.add_argument("task", choices=TASKS)
     parser.add_argument("--device", default="0")
     parser.add_argument("--workers", type=int)
-    for name in ("epochs", "batch", "imgsz"):
-        parser.add_argument(f"--{name}", type=int)
+    parser.add_argument("--epochs", type=int)
+    parser.add_argument("--batch", type=int)
+    parser.add_argument("--imgsz", type=int)
     args = parser.parse_args()
-    overrides = {
-        name: getattr(args, name)
-        for name in ("epochs", "batch", "imgsz")
-        if getattr(args, name) is not None
-    }
+
+    overrides = {}
+    if args.epochs is not None:
+        overrides["epochs"] = args.epochs
+    if args.batch is not None:
+        overrides["batch"] = args.batch
+    if args.imgsz is not None:
+        overrides["imgsz"] = args.imgsz
     workers = args.workers
     if workers is None:
         workers = 2 if args.task == "playing-cards" else 4

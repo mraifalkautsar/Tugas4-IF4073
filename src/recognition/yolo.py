@@ -49,22 +49,21 @@ class YoloRecognizer:
             torch.set_num_threads(2)
 
     def predict(self, image: np.ndarray, *, confidence: float | None = None) -> list[Detection]:
-        threshold = self.settings["confidence"] if confidence is None else confidence
-        result = self.model.predict(
+        if confidence is None:
+            confidence = self.settings["confidence"]
+        results = self.model.predict(
             image,
             imgsz=self.settings["imgsz"],
             device=self.device,
-            conf=threshold,
+            conf=confidence,
             iou=self.settings["iou"],
             verbose=False,
-        )[0]
+        )
+        result = results[0]
         boxes = result.boxes.data.cpu().numpy()
-        detections = [
-            Detection(
-                result.names[int(label)],
-                float(score),
-                tuple(round(value) for value in (x1, y1, x2, y2)),
-            )
-            for x1, y1, x2, y2, score, label in boxes
-        ]
+        detections = []
+        for left, top, right, bottom, score, class_id in boxes:
+            label = result.names[int(class_id)]
+            box = (round(left), round(top), round(right), round(bottom))
+            detections.append(Detection(label, float(score), box))
         return sorted(detections, key=lambda item: item.confidence, reverse=True)
