@@ -1,15 +1,40 @@
-.venv/
+# Python environments, bytecode, and local tool caches
+/.venv/
 __pycache__/
 *.py[cod]
+/.pytest_cache/
+/.ruff_cache/
+/.mypy_cache/
+/.coverage
+/htmlcov/
+
+# Local credentials
+.env
+.env.*
+!.env.example
+
+# Downloaded training data and generated experiment runs
 /dataset/IF4073-Tugas4-Dataset/
+/dataset/IF4073-Tugas4-Dataset.zip
 /out/runs/
-*.aux
-*.log
+/runs/
 /yolo11n.pt
+
+# Dataset caches created by Ultralytics
+*.cache
+*.cache.npy
+
+# LaTeX build intermediates
+/docs/*.aux
+/docs/*.fdb_latexmk
+/docs/*.fls
+/docs/*.log
 /docs/*.out
+/docs/*.synctex.gz
 /docs/*.toc
 /docs/*.xdv
-/docs/*.fls
-/docs/*.fdb_latexmk
-/docs/*.synctex.gz
-.ruff_cache/
+
+# Local OS and editor files
+.DS_Store
+Thumbs.db
+*~
